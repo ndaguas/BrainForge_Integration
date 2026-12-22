@@ -1,0 +1,72 @@
+@startuml
+/'
+  =============================================================
+  GUÍA DE ARQUITECTURA: C4 NIVEL 4 (CÓDIGO / DIAGRAMA DE CLASES)
+  =============================================================
+  - Propósito: Documentar la estructura estricta orientada a objetos
+               y las reglas de negocio de un flujo o agregado específico.
+               Ideal para validar la Arquitectura Hexagonal y patrones (CQRS).
+
+  - Regla 1: Aislar el alcance. Documentar un solo caso de uso o
+             contexto delimitado por archivo. NO dibujar todo el sistema.
+
+  - Regla 2: Mostrar detalles internos (atributos, métodos clave) y
+             relaciones UML estrictas (Composición *--, Implementación ..|>).
+
+  - Regla 3: El filtro de ruido es vital. Omitir DTOs de transporte,
+             mappers, excepciones personalizadas y configuraciones de framework.
+'/
+
+
+skinparam linetype ortho
+hide empty members
+
+' --- AVISOS DE DOCUMENTACIÓN TEMPORAL ---
+header <font color=red><size:30>ESTADO: BORRADOR (WIP) - DOCUMENTACIÓN TEMPORAL</size></font>
+caption <size:16>**Atención:** Esquema temporal para commit de andamiaje. Las clases, componentes y arquitectura final están sujetos a cambios.</size>
+' ----------------------------------------
+
+package "application.auth.command" {
+    class RegistrarEstudianteCommand {
+        + email: String
+        + rawPassword: String
+        + matricula: String
+    }
+    class RegistrarEstudianteUseCase {
+        - passwordEncoder: PasswordEncoder
+        - usuarioRepository: UsuarioRepositoryPort
+        + execute(command: RegistrarEstudianteCommand): UUID
+    }
+}
+
+package "domain.auth" {
+    interface UsuarioRepositoryPort {
+        + guardar(usuario: Usuario): Usuario
+        + existePorEmail(email: String): boolean
+    }
+    class Usuario {
+        - id: UUID
+        - email: String
+        - passwordHash: String
+        + asociarPerfil(perfil: PerfilEstudiante): void
+    }
+    class PerfilEstudiante {
+        - matricula: String
+        - estadoMatriculacion: boolean
+    }
+}
+
+package "infrastructure.auth.persistence" {
+    class PostgresUsuarioAdapter {
+        - jpaRepository: SpringDataUsuarioRepository
+        + guardar(usuario: Usuario): Usuario
+        + existePorEmail(email: String): boolean
+    }
+}
+
+RegistrarEstudianteCommand --> RegistrarEstudianteUseCase : "Input"
+RegistrarEstudianteUseCase --> UsuarioRepositoryPort : "Inyecta puerto"
+RegistrarEstudianteUseCase --> Usuario : "Instancia agregado"
+Usuario *-- PerfilEstudiante : "Compuesto por"
+PostgresUsuarioAdapter ..|> UsuarioRepositoryPort : "Implementa"
+@enduml

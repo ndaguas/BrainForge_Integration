@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Código de Verificación</title>
+</head>
+<body style="font-family: Arial, sans-serif; background-color: #f4f6f9; padding: 20px;">
+<div style="max-width: 500px; margin: 0 auto; background: #ffffff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+    <h2 style="color: #2c3e50; text-align: center;">BrainForge</h2>
+    <p>Hola <b th:text="${nombreUsuario}">Estudiante</b>,</p>
+    <p>Tu código de verificación para completar el registro es:</p>
+
+    <div style="text-align: center; margin: 25px 0;">
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #4F46E5; background: #EEF2FF; padding: 10px 20px; border-radius: 6px; display: inline-block;"
+                  th:text="${codigoOtp}">123456</span>
+    </div>
+
+    <p style="font-size: 13px; color: #6b7280; text-align: center;">
+        Este código expira en <span th:text="${tiempoExpiracionMinutos}">10</span> minutos. Si no solicitaste este código, ignora este correo.
+    </p>
+</div>
+</body>
+</html>

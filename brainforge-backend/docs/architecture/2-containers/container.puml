@@ -1,0 +1,51 @@
+@startuml
+/'
+  =============================================================
+  GUÍA DE ARQUITECTURA: C4 NIVEL 2 (CONTENEDORES)
+  =============================================================
+  - Propósito: Mapear las unidades desplegables del sistema (el mapa para DevOps).
+               Muestra cómo se distribuyen las responsabilidades a alto nivel.
+
+  - Regla 1: Especificar decisiones tecnológicas (ej. Spring Boot, PostgreSQL, MinIO).
+
+  - Regla 2: Un "Contenedor" en C4 es cualquier aplicación, servicio móvil o almacén
+             de datos independiente; no significa estrictamente un contenedor Docker.
+
+  - Regla 3: NO descender al nivel de código, clases, puertos o controladores.
+'/
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+
+LAYOUT_WITH_LEGEND()
+title Diagrama de Contenedores (Nivel 2) - BrainForge System
+
+Person(usuario, "Usuario", "Estudiante o Profesor interactuando con el sistema.")
+
+System_Boundary(brainforge_boundary, "BrainForge System") {
+
+    Container(frontend, "Aplicación Cliente  (Frontend)", "React, Angular/ Kotlin Compose", "Provee la interfaz gráfica para los usuarios finales.")
+
+    Container(backend, "Backend API", "Java, Spring Boot", "Núcleo del negocio. Gestiona la lógica mediante Arquitectura Hexagonal y orquesta los servicios internos y externos.")
+
+    ContainerDb(db, "Base de Datos", "PostgreSQL + pgvector", "Almacenamiento relacional de entidades y base de datos vectorial para los embeddings.")
+
+    ContainerDb(storage, "Object Storage", "MinIO", "Almacenamiento de archivos binarios, imágenes y documentos en bruto.")
+
+    Container(unreal, "Motor de Renderizado Unreal Engine", "Unreal Engine 5", "Carga contenido 3D interactivo y visualizaciones para la plataforma.")
+
+    Container(ai, "Motor de IA", "Ollama", "Procesa consultas de lenguaje natural y genera respuestas en base al contexto proporcionado")
+
+    Container(vision, "Motor de Visión por Computadora", "YOLO", "Procesa imágenes y videos para análisis y reconocimiento de patrones.")
+}
+
+Rel(usuario, frontend, "Interactúa con", "HTTPS")
+Rel(frontend, backend, "Consume endpoints REST vía", "JSON/HTTPS")
+Rel(backend, db, "Lee y escribe en", "JDBC/TCP")
+Rel(backend, storage, "Sube y descarga archivos en", "S3 API / HTTP")
+Rel(backend, unreal, "Solicita renderizado de contenido 3D a través de", "HTTP/REST")
+Rel(backend, ai, "Envía consultas de lenguaje natural y recibe respuestas de", "HTTP/REST")
+Rel(unreal, vision, "Envía imágenes y secciones de los cortes coronales o axiales para análisis y recibe resultados de", "HTTP/REST")
+Rel(ai, db, "Consulta embeddings y datos contextuales en", "JDBC/TCP")
+Rel(vision, ai, "Envía datos de entrenamiento y resultados de", "CNN (YOLO Model)")
+@enduml

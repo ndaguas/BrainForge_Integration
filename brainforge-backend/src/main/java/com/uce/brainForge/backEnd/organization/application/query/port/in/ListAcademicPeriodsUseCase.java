@@ -1,0 +1,11 @@
+package com.uce.brainForge.backEnd.organization.application.query.port.in;
+
+import com.uce.brainForge.backEnd.common.shared.PageQuery;
+import com.uce.brainForge.backEnd.common.shared.PageResult;
+import com.uce.brainForge.backEnd.organization.application.query.dto.AcademicPeriodView;
+
+import java.util.UUID;
+
+public interface ListAcademicPeriodsUseCase {
+    PageResult<AcademicPeriodView> execute(UUID institutionId, Boolean activeOnly, Boolean visibleOnly, PageQuery pageQuery);
+}

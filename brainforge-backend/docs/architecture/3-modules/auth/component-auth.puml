@@ -1,0 +1,37 @@
+@startuml
+/'
+  =============================================================
+  GUÍA DE ARQUITECTURA: C4 NIVEL 3 (COMPONENTES)
+  =============================================================
+  - Propósito: Mostrar cómo interactúan los controladores con los casos de uso.
+  - Regla 1: Omitir clases de configuración.
+  - Regla 2: Mantener los puertos de salida visibles.
+'/
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+' --- AVISOS DE DOCUMENTACIÓN TEMPORAL ---
+header <font color=red><size:30>ESTADO: BORRADOR (WIP) - DOCUMENTACIÓN TEMPORAL</size></font>
+caption <size:16>**Atención:** Esquema temporal para commit. Las clases, componentes y arquitectura final están sujetos a cambios.</size>
+' ----------------------------------------
+
+LAYOUT_WITH_LEGEND()
+title Diagrama de Componentes (Nivel 3) - Módulo de Autenticación
+
+Container_Boundary(auth_module, "Módulo de Autenticación (Spring Boot)") {
+    Component(auth_controller, "AuthController", "REST Controller", "Expone endpoints públicos para registro y login.")
+    Component(login_query, "LoginQuery", "CQRS Query", "Objeto inmutable que transporta las credenciales de acceso.")
+    Component(auth_usecase, "AuthenticateUserUseCase", "Application Service", "Valida las credenciales contra la base de datos y orquesta la generación del token.")
+    Component(jwt_service, "JwtTokenProvider", "Domain Service", "Firma y emite el token JWT de acceso utilizando la clave secreta.")
+    Component(user_port, "UsuarioRepositoryPort", "Domain Interface", "Contrato de salida para buscar usuarios por su correo electrónico.")
+    Component(pg_adapter, "PostgresUsuarioAdapter", "Infrastructure Adapter", "Implementa el puerto utilizando Spring Data JPA.")
+}
+
+ContainerDb(db, "PostgreSQL", "Relacional", "Esquema brainforge.")
+
+Rel(auth_controller, login_query, "Instancia y delega")
+Rel(login_query, auth_usecase, "Es procesado por")
+Rel(auth_usecase, user_port, "Consulta credenciales vía")
+Rel(auth_usecase, jwt_service, "Solicita firma de token a")
+Rel(pg_adapter, user_port, "Implementa")
+Rel(pg_adapter, db, "Ejecuta SELECT en tabla usuarios")
+@enduml

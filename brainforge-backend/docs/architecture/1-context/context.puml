@@ -1,0 +1,33 @@
+@startuml
+/'
+  =============================================================
+  GUÍA DE ARQUITECTURA: C4 NIVEL 1 (CONTEXTO DEL SISTEMA)
+  =============================================================
+  - Propósito: Mostrar el panorama general. Qué hace el sistema
+               y quién interactúa con él (usuarios y dependencias externas).
+
+  - Regla 1: NO incluir detalles tecnológicos (bases de datos, frameworks, protocolos).
+
+  - Regla 2: Enfocarse en el valor del negocio, los actores principales y
+             los sistemas de terceros.
+'/
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+title Diagrama de Contexto (Nivel 1) - Plataforma BrainForge
+
+Person(estudiante, "Estudiante", "Usuario principal que consume el contenido y realiza evaluaciones en la plataforma.")
+Person(profesor, "Profesor / Admin", "Usuario encargado de gestionar el contenido académico, cursos y evaluaciones.")
+
+System(brainforge, "BrainForge System", "Plataforma Educativa central que gestiona la lógica de negocio, emisión de tokens de acceso y recursos de aprendizaje interactivos.")
+
+System_Ext(google_email, "Servicios de Correo de Google", "Infraestructura externa utilizada para el envío automatizado de correos electrónicos y códigos de verificación.")
+
+Rel(estudiante, brainforge, "Se autentica (OTP) y consume contenido en")
+Rel(profesor, brainforge, "Se autentica (OTP) y administra")
+
+Rel(brainforge, google_email, "Delega el envío de códigos OTP y notificaciones a")
+Rel(google_email, estudiante, "Entrega correos electrónicos (OTP) a")
+Rel(google_email, profesor, "Entrega correos electrónicos (OTP) a")
+@enduml

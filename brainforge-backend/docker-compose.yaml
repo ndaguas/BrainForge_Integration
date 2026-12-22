@@ -1,0 +1,164 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: brainforge_postgres_vector_service
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: brainforge_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata_atm:/var/lib/postgresql/data
+    networks:
+      - brainforge_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d brainforge_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  #  # IA - LLM
+  #  ollama:
+  #    image: ollama/ollama:latest
+  #    container_name: ollama_service
+  #    restart: unless-stopped
+  #    ports:
+  #      - "11434:11434"
+  #    volumes:
+  #      - ollama_data:/root/.ollama
+  #    networks:
+  #      - brainforge_network
+
+  # Servicio independiente para aplicar las migraciones directamente a PostgreSQL
+  flyway:
+    image: flyway/flyway:11.3.4
+    container_name: brainforge_flyway_service
+    command: -url=jdbc:postgresql://db:5432/brainforge_db -user=${DB_USER} -password=${DB_PASSWORD} -connectRetries=60 -defaultSchema=brainforge -createSchemas=true migrate
+    volumes:
+      - ./src/main/resources/db/migration:/flyway/sql
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - brainforge_network
+
+  # Contenedor que arregla los permisos y muere
+  rustfs_perms:
+    image: alpine
+    container_name: rustfs_permissions
+    user: root
+    command: chown -R 10001:10001 /data
+    volumes:
+      - rustfs_data:/data
+    networks:
+      - brainforge_network
+
+  # Almacenamiento de Archivos (RustFS - S3 Compatible)
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs_service
+    restart: unless-stopped
+    depends_on:
+      rustfs_perms:
+        condition: service_completed_successfully
+    ports:
+      - "9002:9000"
+      - "9003:9001"
+    environment:
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY:-admin}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY:-password}
+      - RUSTFS_VOLUMES=/data
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_ADDRESS=:9000
+      - RUSTFS_CONSOLE_ADDRESS=:9001
+    command: /data
+    volumes:
+      - rustfs_data:/data
+    networks:
+      - brainforge_network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/health/ready || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brainforge_backend_service
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      # Conexión a la base de datos interna de la red de Compose
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/brainforge_db
+      - SPRING_DATASOURCE_USERNAME=${DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+      # Flyway (En Docker migra el contenedor CLI, por lo que se desactiva en el backend)
+      - SPRING_FLYWAY_ENABLED=false
+      # URLs internas
+      # - OLLAMA_URL=http://ollama:11434/api
+      - RUSTFS_URL=http://rustfs:9000
+      - RUSTFS_PUBLIC_URL=${RUSTFS_PUBLIC_URL}
+      # Secrets para RustFS y Google
+      - RUSTFS_ACCESS_KEY=${RUSTFS_ACCESS_KEY}
+      - RUSTFS_SECRET_KEY=${RUSTFS_SECRET_KEY}
+      - STORAGE_BUCKET_NAME=perfiles
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      # Variables inyectadas para el envío de OTP
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      # JWT
+      - JWT_SECRET=${JWT_SECRET:-c3VwZXItc2VjcmV0LWtleS1icmFpbmZvcmdlLXByb2plY3QtMjAyNi1iYXNlNjQtZW5jb2RlZC1rZXk=}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-YnJhaW5mb3JnZS1kZXYtcmVmcmVzaC10b2tlbi1zZWNyZXQta2V5LTIwMjYtY2hhbmdlLWluLXByb2R1Y3Rpb24h}
+      - JWT_ACCESS_EXPIRATION=${JWT_ACCESS_EXPIRATION:-900000}
+      - JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXPIRATION:-604800000}
+    depends_on:
+      db:
+        condition: service_healthy
+      flyway:
+        condition: service_completed_successfully
+      rustfs:
+        condition: service_healthy
+    networks:
+      - brainforge_network
+
+  # Recolector de Métricas (Prometheus)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus_service
+    restart: unless-stopped
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    networks:
+      - brainforge_network
+
+  # Visualización (Grafana)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana_service
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+    networks:
+      - brainforge_network
+
+networks:
+  brainforge_network:
+    driver: bridge
+
+volumes:
+  pgdata_atm:
+    name: pgdata_brainforge_volume
+  rustfs_data:
+    name: rustfs_brainforge_volume

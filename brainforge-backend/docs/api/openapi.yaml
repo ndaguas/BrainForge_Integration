@@ -1,0 +1,3659 @@
+openapi: 3.1.0
+info:
+  title: BrainForge API
+  description: Documentación oficial de los endpoints para el proyecto BrainForge.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8082
+    description: Generated server url
+tags:
+  - name: Intentos de evaluación
+    description: "Envío, consulta, revisión y gestión de intentos de evaluación"
+  - name: Lecciones
+    description: "Gestión, consulta y acceso a lecciones de un módulo"
+  - name: Prácticas
+    description: Gestión de prácticas asociadas a lecciones
+  - name: Solicitudes de Profesor
+    description: Solicitud del rol de profesor (usuarios) y su aprobación o rechazo
+      (ADMIN)
+  - name: Acceso a módulos
+    description: "Habilitación, revocación y consulta del acceso de estudiantes a mó\
+    dulos de un curso"
+  - name: Autenticación
+    description: Inicio de sesión y registro de usuarios. Login y registro de estudiantes
+      son públicos; el registro de profesores y administradores requiere rol ADMIN
+  - name: Módulos de curso
+    description: Gestión y consulta de módulos pertenecientes a un curso
+  - name: Intentos de lección
+    description: Registro y consulta de intentos y avance de los estudiantes en las
+      lecciones
+  - name: Cursos
+    description: "Gestión de cursos, inscripción de estudiantes y búsqueda de cursos"
+  - name: Evaluaciones
+    description: "Gestión, consulta y acceso a evaluaciones de un módulo"
+  - name: Acceso a prácticas
+    description: Control de accesos específicos de estudiantes a prácticas
+  - name: Gestión de Profesores
+    description: Endpoints restringidos para usuarios con rol PROFESSOR
+  - name: Gestión de Usuarios
+    description: Gestión del perfil del usuario autenticado y verificación OTP (pública)
+paths:
+  /api/users/me:
+    put:
+      tags:
+        - Gestión de Usuarios
+      summary: Actualizar mi perfil
+      description: "Actualiza los datos personales del usuario autenticado, identificado\
+        \ por su token JWT."
+      operationId: updateMyProfile
+      requestBody:
+        description: Datos del perfil a actualizar
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+        required: true
+      responses:
+        "200":
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateProfileResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "404":
+          description: Usuario no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/users/me/password:
+    put:
+      tags:
+        - Gestión de Usuarios
+      summary: Cambiar mi contraseña
+      description: Actualiza la contraseña del usuario autenticado tras validar la
+        actual.
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "200":
+          description: Contraseña actualizada
+        "400":
+          description: Datos inválidos o contraseña actual incorrecta
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "404":
+          description: Usuario no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/practices/{id}:
+    get:
+      tags:
+        - Prácticas
+      summary: Obtener práctica por ID
+      description: Devuelve una práctica. Disponible para cualquier usuario autenticado.
+      operationId: getPracticeById
+      parameters:
+        - name: id
+          in: path
+          description: ID de la práctica
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Práctica encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PracticeResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Práctica no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+    put:
+      tags:
+        - Prácticas
+      summary: Actualizar práctica
+      description: Actualiza los datos de una práctica existente. Solo PROFESSOR o
+        ADMIN.
+      operationId: updatePractice
+      parameters:
+        - name: id
+          in: path
+          description: ID de la práctica
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePracticeRequest"
+        required: true
+      responses:
+        "200":
+          description: Práctica actualizada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PracticeResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar la práctica
+        "404":
+          description: Práctica no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+    delete:
+      tags:
+        - Prácticas
+      summary: Eliminar práctica
+      description: Elimina una práctica por su ID. Solo PROFESSOR o ADMIN.
+      operationId: deletePractice
+      parameters:
+        - name: id
+          in: path
+          description: ID de la práctica
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Práctica eliminada
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar la práctica
+        "404":
+          description: Práctica no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/update/{id}:
+    put:
+      tags:
+        - Lecciones
+      summary: Actualizar lección
+      description: Actualiza los datos de una lección existente. Solo PROFESSOR o
+        ADMIN.
+      operationId: update
+      parameters:
+        - name: id
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateLessonRequest"
+        required: true
+      responses:
+        "200":
+          description: Lección actualizada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar la lección
+        "404":
+          description: Lección no encontrada
+        "409":
+          description: Ya existe una lección con el mismo código
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/update/{id}:
+    put:
+      tags:
+        - Evaluaciones
+      summary: Actualizar evaluación
+      description: Actualiza los datos de una evaluación existente. Solo PROFESSOR
+        o ADMIN.
+      operationId: update_1
+      parameters:
+        - name: id
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEvaluationRequest"
+        required: true
+      responses:
+        "200":
+          description: Evaluación actualizada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar la evaluación
+        "404":
+          description: Evaluación no encontrada
+        "409":
+          description: Conflicto con el código de evaluación existente
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/update/{id}:
+    put:
+      tags:
+        - Intentos de evaluación
+      summary: Actualizar intento
+      description: Actualiza la calificación y respuestas de un intento. Solo PROFESSOR
+        o ADMIN.
+      operationId: updateAttempt
+      parameters:
+        - name: id
+          in: path
+          description: ID del intento
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAttemptRequest"
+        required: true
+      responses:
+        "200":
+          description: Intento actualizado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationAttemptResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar el intento
+        "404":
+          description: Intento no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/update/{id}:
+    put:
+      tags:
+        - Cursos
+      summary: Actualizar curso
+      description: Actualiza los datos de un curso existente. Solo PROFESSOR o ADMIN.
+      operationId: updateCourse
+      parameters:
+        - name: id
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseRequest"
+        required: true
+      responses:
+        "200":
+          description: Curso actualizado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreateCourseResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar el curso
+        "404":
+          description: Curso no encontrado
+        "409":
+          description: Conflicto con un curso existente
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/course-modules/update/{id}:
+    put:
+      tags:
+        - Módulos de curso
+      summary: Actualizar módulo
+      description: Actualiza los datos de un módulo existente. Solo PROFESSOR o ADMIN.
+      operationId: update_2
+      parameters:
+        - name: id
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCourseModuleRequest"
+        required: true
+      responses:
+        "200":
+          description: Módulo actualizado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CourseModuleResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar el módulo
+        "404":
+          description: Módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /{requestId}/reject:
+    post:
+      tags:
+        - Solicitudes de Profesor
+      summary: Rechazar solicitud de profesor
+      description: Rechaza una solicitud. El campo `reason` del cuerpo es opcional.
+        Solo ADMIN.
+      operationId: rejectRequest
+      parameters:
+        - name: requestId
+          in: path
+          description: ID de la solicitud
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+      requestBody:
+        description: Motivo del rechazo (campo opcional `reason`)
+        content:
+          application/json:
+            schema:
+              type: string
+              example:
+                reason: No cumple con los requisitos.
+        required: true
+      responses:
+        "200":
+          description: Solicitud rechazada
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  message: Solicitud rechazada.
+        "400":
+          description: Cuerpo de la petición inválido
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol ADMIN
+        "404":
+          description: Solicitud no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /{requestId}/approve:
+    post:
+      tags:
+        - Solicitudes de Profesor
+      summary: Aprobar solicitud de profesor
+      description: Aprueba una solicitud y asigna el rol PROFESSOR al solicitante.
+        Solo ADMIN.
+      operationId: approveRequest
+      parameters:
+        - name: requestId
+          in: path
+          description: ID de la solicitud
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+      responses:
+        "200":
+          description: Solicitud aprobada
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  message: Solicitud aprobada y rol de profesor asignado.
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol ADMIN
+        "404":
+          description: Solicitud no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /apply:
+    post:
+      tags:
+        - Solicitudes de Profesor
+      summary: Solicitar rol de profesor
+      description: Un usuario autenticado envía una solicitud para ser profesor. El
+        campo `reason` del cuerpo es opcional.
+      operationId: createRequest
+      requestBody:
+        description: Motivo de la solicitud (campo opcional `reason`)
+        content:
+          application/json:
+            schema:
+              type: string
+              example:
+                reason: Tengo experiencia docente en el área
+        required: true
+      responses:
+        "201":
+          description: Solicitud enviada
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  message: Solicitud enviada correctamente.
+        "400":
+          description: Cuerpo de la petición inválido
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "409":
+          description: Ya existe una solicitud pendiente o el usuario ya es profesor
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/users/{id}/foto:
+    post:
+      tags:
+        - Gestión de Usuarios
+      summary: Subir foto de perfil
+      description: Sube una imagen (png o jpg) como foto de perfil del usuario indicado
+        y devuelve la URL resultante.
+      operationId: subirFotoPerfil
+      parameters:
+        - name: id
+          in: path
+          description: ID del usuario
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo de imagen (png o jpg)
+              required:
+                - file
+      responses:
+        "200":
+          description: Foto actualizada (devuelve mensaje y fotoUrl)
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  mensaje: Foto actualizada correctamente
+                  fotoUrl: https://...
+        "400":
+          description: Archivo inválido o error al procesar la imagen
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/users/verify-otp:
+    post:
+      tags:
+        - Gestión de Usuarios
+      summary: Verificar cuenta con OTP
+      description: Endpoint público. Verifica la cuenta con el código OTP de 6 dígitos
+        enviado al correo.
+      operationId: verifyOtp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+        required: true
+      responses:
+        "200":
+          description: Cuenta verificada
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  mensaje: Cuenta verificada exitosamente. Ya puedes iniciar sesión.
+        "400":
+          description: "Código OTP inválido o expirado, o datos de entrada inválidos"
+        "404":
+          description: No existe un usuario con ese correo
+        "500":
+          description: Error interno del servidor
+  /api/users/resend-otp:
+    post:
+      tags:
+        - Gestión de Usuarios
+      summary: Reenviar código OTP
+      description: Endpoint público. Genera y envía un nuevo código OTP al correo
+        indicado.
+      operationId: resendOtp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResendOtpRequest"
+        required: true
+      responses:
+        "200":
+          description: Nuevo código OTP enviado
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  mensaje: Se ha enviado un nuevo código OTP a tu correo electrónico.
+        "400":
+          description: Datos de entrada inválidos
+        "404":
+          description: No existe un usuario con ese correo
+        "500":
+          description: Error interno del servidor
+  /api/practices:
+    post:
+      tags:
+        - Prácticas
+      summary: Crear práctica
+      description: Crea una nueva práctica dentro de una lección. Solo PROFESSOR o
+        ADMIN.
+      operationId: createPractice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePracticeRequest"
+        required: true
+      responses:
+        "201":
+          description: Práctica creada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PracticeResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para crear prácticas
+        "404":
+          description: Lección o modelo de IA no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/practices/{practiceId}/access:
+    post:
+      tags:
+        - Acceso a prácticas
+      summary: Otorgar acceso a una práctica
+      description: "Habilita el acceso de un estudiante a una práctica, con fecha\
+        \ de expiración y notas opcionales. Solo PROFESSOR o ADMIN."
+      operationId: grantAccess
+      parameters:
+        - name: practiceId
+          in: path
+          description: ID de la práctica
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantPracticeAccessRequest"
+        required: true
+      responses:
+        "201":
+          description: Acceso otorgado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PracticeAccessResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para otorgar acceso
+        "404":
+          description: Práctica o estudiante no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/create:
+    post:
+      tags:
+        - Lecciones
+      summary: Crear lección
+      description: Crea una lección dentro de un módulo. Solo PROFESSOR o ADMIN.
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLessonRequest"
+        required: true
+      responses:
+        "201":
+          description: Lección creada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para crear lecciones
+        "404":
+          description: Módulo no encontrado
+        "409":
+          description: Ya existe una lección con el mismo código
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/attempts/create:
+    post:
+      tags:
+        - Intentos de lección
+      summary: Registrar intento de lección
+      description: Registra un intento o avance del estudiante autenticado en una
+        lección. Solo STUDENT.
+      operationId: submitAttempt
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitLessonAttemptRequest"
+        required: true
+      responses:
+        "201":
+          description: Intento registrado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonAttemptResponse"
+        "400":
+          description: Datos de entrada inválidos o número máximo de intentos alcanzado
+        "401":
+          description: No autenticado
+        "403":
+          description: Solo disponible para estudiantes o sin acceso a la lección
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/access:
+    post:
+      tags:
+        - Lecciones
+      summary: Acceder a una lección por código
+      description: "Valida el acceso a una lección mediante su código público y la\
+        \ clave de acceso, si es requerida."
+      operationId: accessLesson
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessLessonRequest"
+        required: true
+      responses:
+        "200":
+          description: Acceso concedido a la lección
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonStudentResponse"
+        "400":
+          description: Datos de entrada inválidos o clave de acceso incorrecta
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin acceso a la lección (cerrada o restringida)
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/{evaluationId}/upload-questions-file:
+    post:
+      tags:
+        - Evaluaciones
+      summary: Subir preguntas mediante archivo
+      description: Carga las preguntas de una evaluación desde un archivo CSV o JSON.
+        Solo PROFESSOR o ADMIN.
+      operationId: uploadQuestionsFile
+      parameters:
+        - name: evaluationId
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo .csv o .json con las preguntas
+              required:
+                - file
+      responses:
+        "200":
+          description: Preguntas cargadas y evaluación actualizada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+        "400":
+          description: "Archivo vacío, formato no soportado o contenido inválido"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para modificar la evaluación
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/create:
+    post:
+      tags:
+        - Evaluaciones
+      summary: Crear evaluación
+      description: Crea una evaluación dentro de un módulo. Solo PROFESSOR o ADMIN.
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEvaluationRequest"
+        required: true
+      responses:
+        "201":
+          description: Evaluación creada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para crear evaluaciones
+        "404":
+          description: Módulo no encontrado
+        "409":
+          description: Ya existe una evaluación con el mismo código
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/create:
+    post:
+      tags:
+        - Intentos de evaluación
+      summary: Enviar intento de evaluación
+      description: Registra y califica un intento de evaluación del estudiante autenticado.
+        Solo STUDENT.
+      operationId: submitAttempt_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAttemptRequest"
+        required: true
+      responses:
+        "201":
+          description: Intento registrado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationAttemptResponse"
+        "400":
+          description: Datos de entrada inválidos o evaluación no disponible
+        "401":
+          description: No autenticado
+        "403":
+          description: Solo estudiantes con acceso a la evaluación pueden enviar intentos
+        "404":
+          description: Evaluación no encontrada
+        "409":
+          description: Se alcanzó el máximo de intentos permitidos
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/access:
+    post:
+      tags:
+        - Evaluaciones
+      summary: Acceder a una evaluación mediante código
+      description: Permite a un estudiante acceder a una evaluación usando su código
+        y la clave de acceso.
+      operationId: accessEvaluationByCode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccessEvaluationRequest"
+        required: true
+      responses:
+        "200":
+          description: Acceso concedido a la evaluación
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/Evaluation"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Clave de acceso incorrecta o estudiante no autorizado
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/modules/{moduleId}/revoke-all:
+    post:
+      tags:
+        - Acceso a módulos
+      summary: Revocar módulo a todo el curso
+      description: Revoca el acceso a un módulo para todos los estudiantes del curso.
+        Solo PROFESSOR o ADMIN.
+      operationId: revokeAccessFromAllCourseStudents
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: moduleId
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Accesos revocados
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModuleAccessResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para revocar acceso
+        "404":
+          description: Curso o módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/modules/{moduleId}/grant-all:
+    post:
+      tags:
+        - Acceso a módulos
+      summary: Habilitar módulo a todo el curso
+      description: "Habilita un módulo para todos los estudiantes inscritos en el\
+        \ curso, con fecha de expiración y notas opcionales. Solo PROFESSOR o ADMIN."
+      operationId: grantAccessToAllCourseStudents
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: moduleId
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantCourseModuleAccessRequest"
+      responses:
+        "200":
+          description: Accesos otorgados
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModuleAccessResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para otorgar acceso
+        "404":
+          description: Curso o módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/enrollment:
+    post:
+      tags:
+        - Cursos
+      summary: Inscribirse a un curso con código y clave
+      description: Inscribe al usuario autenticado en un curso mediante su código
+        y la clave de acceso.
+      operationId: enrollByCode
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EnrollCourseRequest"
+        required: true
+      responses:
+        "200":
+          description: Inscripción exitosa; devuelve un mensaje de confirmación
+          content:
+            '*/*':
+              schema:
+                type: string
+        "400":
+          description: Datos de entrada inválidos o clave de acceso incorrecta
+        "401":
+          description: No autenticado
+        "404":
+          description: Curso no encontrado
+        "409":
+          description: El usuario ya está inscrito en el curso
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/enrollStudent/{courseId}/students/{studentId}:
+    post:
+      tags:
+        - Cursos
+      summary: Inscribir estudiante
+      description: Inscribe a un estudiante en un curso. Solo PROFESSOR o ADMIN.
+      operationId: enrollStudent
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          description: ID del estudiante
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "201":
+          description: Estudiante inscrito
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para inscribir estudiantes
+        "404":
+          description: Curso o estudiante no encontrado
+        "409":
+          description: El estudiante ya está inscrito en el curso
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/create:
+    post:
+      tags:
+        - Cursos
+      summary: Crear curso
+      description: "Crea un nuevo curso. Si no se envía el creador, se toma del usuario\
+        \ autenticado. Solo PROFESSOR o ADMIN."
+      operationId: create_2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseRequest"
+        required: true
+      responses:
+        "201":
+          description: Curso creado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreateCourseResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para crear cursos
+        "409":
+          description: Ya existe un curso con el mismo código
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/course-modules/create:
+    post:
+      tags:
+        - Módulos de curso
+      summary: Crear módulo
+      description: Crea un módulo dentro de un curso. Solo PROFESSOR o ADMIN.
+      operationId: create_3
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourseModuleRequest"
+        required: true
+      responses:
+        "201":
+          description: Módulo creado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CourseModuleResponse"
+        "400":
+          description: Datos de entrada inválidos
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para crear módulos
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/auth/register/student:
+    post:
+      tags:
+        - Autenticación
+      summary: Registrar estudiante
+      description: Endpoint público. Crea una cuenta con rol STUDENT.
+      operationId: createStudent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Estudiante registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterUserResponse"
+        "400":
+          description: Datos de registro inválidos
+        "409":
+          description: El correo electrónico ya está registrado
+        "500":
+          description: Error interno del servidor
+  /api/auth/register/professor:
+    post:
+      tags:
+        - Autenticación
+      summary: Registrar profesor
+      description: Crea una cuenta con rol PROFESSOR. Solo ADMIN.
+      operationId: createProfessor
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Profesor registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterUserResponse"
+        "400":
+          description: Datos de registro inválidos
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol ADMIN
+        "409":
+          description: El correo electrónico ya está registrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/auth/register/admin:
+    post:
+      tags:
+        - Autenticación
+      summary: Registrar administrador
+      description: Crea una cuenta con rol ADMIN. Solo ADMIN.
+      operationId: createAdmin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Administrador registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterUserResponse"
+        "400":
+          description: Datos de registro inválidos
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol ADMIN
+        "409":
+          description: El correo electrónico ya está registrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: Endpoint público. Autentica con email y contraseña y devuelve un
+        token JWT.
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: Autenticación exitosa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          description: Formato de credenciales inválido
+        "401":
+          description: Credenciales incorrectas
+        "500":
+          description: Error interno del servidor
+  /api/users/search:
+    get:
+      tags:
+        - Gestión de Usuarios
+      summary: Buscar usuarios
+      description: Busca usuarios por coincidencia con el texto indicado. Solo PROFESSOR
+        o ADMIN.
+      operationId: searchUsers
+      parameters:
+        - name: q
+          in: query
+          description: Texto de búsqueda (nombre o correo)
+          required: true
+          schema:
+            type: string
+          example: juan
+      responses:
+        "200":
+          description: Resultados de la búsqueda
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegisterUserResponse"
+        "400":
+          description: Falta el parámetro de búsqueda
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol PROFESSOR o ADMIN
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/professor/students-list:
+    get:
+      tags:
+        - Gestión de Profesores
+      summary: Listar estudiantes
+      description: Devuelve la lista de usuarios registrados. Solo PROFESSOR.
+      operationId: getStudents
+      parameters:
+        - name: includeInactive
+          in: query
+          description: Incluir usuarios inactivos en el resultado
+          required: false
+          schema:
+            type: boolean
+            default: false
+          example: false
+      responses:
+        "200":
+          description: Listado de estudiantes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RegisterUserResponse"
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Se requiere rol PROFESSOR
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/practices/lesson/{lessonId}:
+    get:
+      tags:
+        - Prácticas
+      summary: Listar prácticas de una lección
+      description: Devuelve todas las prácticas asociadas a la lección indicada.
+      operationId: getPracticesByLesson
+      parameters:
+        - name: lessonId
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de prácticas
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PracticeResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/{id}/student-view:
+    get:
+      tags:
+        - Lecciones
+      summary: Obtener vista de lección para estudiante
+      description: Devuelve la lección con la información visible para el estudiante.
+        Solo STUDENT.
+      operationId: getForStudent
+      parameters:
+        - name: id
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lección encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonStudentResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Solo disponible para estudiantes
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/module/{moduleId}:
+    get:
+      tags:
+        - Lecciones
+      summary: Listar lecciones de un módulo
+      description: Devuelve todas las lecciones asociadas al módulo indicado.
+      operationId: getByModuleId
+      parameters:
+        - name: moduleId
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de lecciones
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LessonResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/find/{id}:
+    get:
+      tags:
+        - Lecciones
+      summary: Obtener lección por ID
+      description: Devuelve el detalle completo de una lección. Solo PROFESSOR o ADMIN.
+      operationId: getById
+      parameters:
+        - name: id
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Lección encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LessonResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar la lección
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/attempts/lesson/{lessonId}:
+    get:
+      tags:
+        - Intentos de lección
+      summary: Listar intentos de una lección
+      description: Devuelve todos los intentos registrados en una lección. Solo PROFESSOR
+        o ADMIN.
+      operationId: getByLesson
+      parameters:
+        - name: lessonId
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de intentos
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LessonAttemptResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar los intentos
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/attempts/lesson/{lessonId}/student/{studentId}:
+    get:
+      tags:
+        - Intentos de lección
+      summary: Listar intentos de un estudiante en una lección
+      description: "Devuelve los intentos de un estudiante en una lección. Disponible\
+        \ para PROFESSOR, ADMIN o STUDENT."
+      operationId: getByLessonAndStudent
+      parameters:
+        - name: lessonId
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          description: ID del estudiante
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de intentos
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LessonAttemptResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar los intentos
+        "404":
+          description: Lección o estudiante no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/{id}/student-view:
+    get:
+      tags:
+        - Evaluaciones
+      summary: Obtener vista de estudiante de una evaluación
+      description: Devuelve la evaluación sin información sensible (respuestas correctas).
+        Solo STUDENT.
+      operationId: getForStudent_1
+      parameters:
+        - name: id
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Vista de estudiante de la evaluación
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationStudentResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Solo disponible para estudiantes
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/templates/json:
+    get:
+      tags:
+        - Evaluaciones
+      summary: Descargar plantilla JSON
+      description: Descarga una plantilla JSON de ejemplo para cargar preguntas.
+      operationId: downloadJsonTemplate
+      responses:
+        "200":
+          description: Plantilla JSON
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: No autenticado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/templates/csv:
+    get:
+      tags:
+        - Evaluaciones
+      summary: Descargar plantilla CSV
+      description: Descarga una plantilla CSV de ejemplo para cargar preguntas.
+      operationId: downloadCsvTemplate
+      responses:
+        "200":
+          description: Plantilla CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: No autenticado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/module/{moduleId}:
+    get:
+      tags:
+        - Evaluaciones
+      summary: Listar evaluaciones de un módulo
+      description: Devuelve todas las evaluaciones asociadas al módulo indicado.
+      operationId: getByModuleId_1
+      parameters:
+        - name: moduleId
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de evaluaciones
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvaluationResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/find/{id}:
+    get:
+      tags:
+        - Evaluaciones
+      summary: Obtener evaluación por ID
+      description: Devuelve una evaluación. Disponible para cualquier usuario autenticado.
+      operationId: getById_1
+      parameters:
+        - name: id
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Evaluación encontrada
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/{attemptId}/review:
+    get:
+      tags:
+        - Intentos de evaluación
+      summary: Obtener revisión de un intento
+      description: Devuelve la revisión detallada de un intento con respuestas y justificaciones.
+        Los estudiantes solo pueden verla después de la fecha de cierre de la evaluación.
+      operationId: getAttemptReview
+      parameters:
+        - name: attemptId
+          in: path
+          description: ID del intento
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Revisión detallada del intento
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvaluationAttemptDetailResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Revisión no disponible hasta el cierre de la evaluación
+        "404":
+          description: Intento no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/evaluation/{evaluationId}:
+    get:
+      tags:
+        - Intentos de evaluación
+      summary: Listar intentos de una evaluación
+      description: Devuelve todos los intentos registrados para la evaluación indicada.
+        Solo PROFESSOR o ADMIN.
+      operationId: getByEvaluation
+      parameters:
+        - name: evaluationId
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de intentos
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvaluationAttemptResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar los intentos
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/evaluation/{evaluationId}/student/{studentId}:
+    get:
+      tags:
+        - Intentos de evaluación
+      summary: Listar intentos de un estudiante
+      description: "Devuelve los intentos de un estudiante en una evaluación. Disponible\
+        \ para PROFESSOR, ADMIN y STUDENT."
+      operationId: getByEvaluationAndStudent
+      parameters:
+        - name: evaluationId
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          description: ID del estudiante
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de intentos del estudiante
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvaluationAttemptResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar los intentos
+        "404":
+          description: Evaluación o estudiante no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/evaluation/{evaluationId}/student/{studentId}/summary:
+    get:
+      tags:
+        - Intentos de evaluación
+      summary: Obtener resumen de evaluación de un estudiante
+      description: "Devuelve el resumen de resultados de un estudiante en una evaluació\
+        n. Disponible para PROFESSOR, ADMIN y STUDENT."
+      operationId: getStudentSummary
+      parameters:
+        - name: evaluationId
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          description: ID del estudiante
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resumen de la evaluación del estudiante
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StudentEvaluationSummaryResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar el resumen
+        "404":
+          description: Evaluación o estudiante no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/students:
+    get:
+      tags:
+        - Cursos
+      summary: Listar estudiantes de un curso
+      description: Devuelve los estudiantes inscritos en el curso. Solo PROFESSOR
+        o ADMIN.
+      operationId: getCourseStudents
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de estudiantes
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar los estudiantes
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/modules/{moduleId}/status:
+    get:
+      tags:
+        - Acceso a módulos
+      summary: Consultar estado de acceso al módulo
+      description: "Lista paginada del estado de acceso de los estudiantes de un curso\
+        \ a un módulo, con filtros opcionales. Solo PROFESSOR o ADMIN."
+      operationId: getModuleAccessStatusByCourse
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: moduleId
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: enabled
+          in: query
+          description: Filtrar por acceso habilitado
+          required: false
+          schema:
+            type: boolean
+        - name: isExpired
+          in: query
+          description: Filtrar por acceso expirado
+          required: false
+          schema:
+            type: boolean
+        - name: isActive
+          in: query
+          description: Filtrar por acceso activo
+          required: false
+          schema:
+            type: boolean
+        - name: pageable
+          in: query
+          description: "Parámetros de paginación (page, size, sort)"
+          required: true
+          schema:
+            $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: Página con el estado de acceso de los estudiantes
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StudentModuleStatusResponse"
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para consultar el estado
+        "404":
+          description: Curso o módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/access-check:
+    get:
+      tags:
+        - Cursos
+      summary: Verificar acceso al curso
+      description: Indica si el usuario autenticado tiene acceso al curso. Solo PROFESSOR
+        o ADMIN.
+      operationId: checkStudentAccess
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Resultado de la verificación (true si tiene acceso)
+          content:
+            '*/*':
+              schema:
+                type: boolean
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para verificar el acceso
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/search:
+    get:
+      tags:
+        - Cursos
+      summary: Buscar cursos
+      description: Búsqueda de cursos en tiempo real a partir de un texto de consulta.
+      operationId: searchCourses
+      parameters:
+        - name: q
+          in: query
+          description: Texto de búsqueda
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resultados de la búsqueda
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreateCourseResponse"
+        "401":
+          description: No autenticado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/getAllCourses:
+    get:
+      tags:
+        - Cursos
+      summary: Listar cursos
+      description: "Devuelve todos los cursos, con filtros opcionales por título y\
+        \ estado de actividad."
+      operationId: getAllCourses
+      parameters:
+        - name: title
+          in: query
+          description: Título (o parte) del curso para filtrar
+          required: false
+          schema:
+            type: string
+        - name: active
+          in: query
+          description: Filtrar por estado activo/inactivo
+          required: false
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Listado de cursos
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CreateCourseResponse"
+        "401":
+          description: No autenticado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/find/{title}:
+    get:
+      tags:
+        - Cursos
+      summary: Obtener curso por título
+      description: Devuelve el curso que coincide con el título indicado. Disponible
+        para cualquier usuario autenticado.
+      operationId: getCourseByTittle
+      parameters:
+        - name: title
+          in: path
+          description: Título del curso
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Curso encontrado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CreateCourseResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/course-modules/find/{id}:
+    get:
+      tags:
+        - Módulos de curso
+      summary: Obtener módulo por ID
+      description: Devuelve un módulo. Disponible para cualquier usuario autenticado.
+      operationId: getById_2
+      parameters:
+        - name: id
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Módulo encontrado
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CourseModuleResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/course-modules/course/{courseId}:
+    get:
+      tags:
+        - Módulos de curso
+      summary: Listar módulos de un curso
+      description: Devuelve todos los módulos asociados al curso indicado.
+      operationId: getByCourseId
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Listado de módulos
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourseModuleResponse"
+        "401":
+          description: No autenticado
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/users/delete/{id}:
+    delete:
+      tags:
+        - Gestión de Usuarios
+      summary: Eliminar usuario
+      description: Elimina un usuario por su ID. El solicitante se obtiene del token
+        JWT para validar sus permisos.
+      operationId: deleteUser
+      parameters:
+        - name: id
+          in: path
+          description: ID del usuario a eliminar
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+      responses:
+        "200":
+          description: Usuario eliminado
+          content:
+            application/json:
+              schema:
+                type: string
+                example:
+                  Mensaje: Se ha eliminado el usuario correctamente
+        "401":
+          description: "Token JWT ausente, expirado o inválido"
+        "403":
+          description: Sin permisos para eliminar esta cuenta
+        "404":
+          description: Usuario no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/practices/access/{accessId}:
+    delete:
+      tags:
+        - Acceso a prácticas
+      summary: Revocar acceso a una práctica
+      description: Revoca un acceso previamente otorgado a una práctica. Solo PROFESSOR
+        o ADMIN.
+      operationId: revokeAccess
+      parameters:
+        - name: accessId
+          in: path
+          description: ID del acceso a la práctica
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Acceso revocado
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para revocar acceso
+        "404":
+          description: Acceso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/lessons/delete/{id}:
+    delete:
+      tags:
+        - Lecciones
+      summary: Eliminar lección
+      description: Elimina una lección por su ID. Solo PROFESSOR o ADMIN.
+      operationId: delete
+      parameters:
+        - name: id
+          in: path
+          description: ID de la lección
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Lección eliminada
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar la lección
+        "404":
+          description: Lección no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/delete/{id}:
+    delete:
+      tags:
+        - Evaluaciones
+      summary: Eliminar evaluación
+      description: Elimina una evaluación por su ID. Solo PROFESSOR o ADMIN.
+      operationId: delete_1
+      parameters:
+        - name: id
+          in: path
+          description: ID de la evaluación
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Evaluación eliminada
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar la evaluación
+        "404":
+          description: Evaluación no encontrada
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/evaluations/attempts/delete/{id}:
+    delete:
+      tags:
+        - Intentos de evaluación
+      summary: Eliminar intento
+      description: Elimina un intento de evaluación por su ID. Solo PROFESSOR o ADMIN.
+      operationId: deleteAttempt
+      parameters:
+        - name: id
+          in: path
+          description: ID del intento
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Intento eliminado
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar el intento
+        "404":
+          description: Intento no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/{courseId}/students/{studentId}:
+    delete:
+      tags:
+        - Cursos
+      summary: Remover estudiante de un curso
+      description: Elimina la inscripción de un estudiante en el curso. Solo PROFESSOR
+        o ADMIN.
+      operationId: removeStudent
+      parameters:
+        - name: courseId
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: studentId
+          in: path
+          description: ID del estudiante
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Estudiante removido del curso
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para remover estudiantes
+        "404":
+          description: Curso o estudiante no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/courses/delete/{id}:
+    delete:
+      tags:
+        - Cursos
+      summary: Eliminar curso
+      description: Elimina un curso por su ID. Solo PROFESSOR o ADMIN.
+      operationId: deleteCourse
+      parameters:
+        - name: id
+          in: path
+          description: ID del curso
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Curso eliminado
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar el curso
+        "404":
+          description: Curso no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+  /api/course-modules/delete/{id}:
+    delete:
+      tags:
+        - Módulos de curso
+      summary: Eliminar módulo
+      description: Elimina un módulo por su ID. Solo PROFESSOR o ADMIN.
+      operationId: delete_2
+      parameters:
+        - name: id
+          in: path
+          description: ID del módulo
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Módulo eliminado
+        "401":
+          description: No autenticado
+        "403":
+          description: Sin permisos para eliminar el módulo
+        "404":
+          description: Módulo no encontrado
+        "500":
+          description: Error interno del servidor
+      security:
+        - bearerAuth: []
+components:
+  schemas:
+    UpdateProfileRequest:
+      type: object
+      description: Datos para actualizar el perfil del usuario autenticado
+      properties:
+        fullName:
+          type: string
+          description: Nombre completo del usuario
+          example: Juan Pérez
+          minLength: 1
+        institution:
+          type:
+            - string
+            - "null"
+          description: Institución a la que pertenece el usuario
+          example: Universidad Central del Ecuador
+        fotoPerfil:
+          type:
+            - string
+            - "null"
+          description: URL de la foto de perfil
+          example: https://cdn.example.com/fotos/juan.png
+        email:
+          type:
+            - string
+            - "null"
+          format: email
+          description: Correo electrónico del usuario
+          example: usuario@uce.edu.ec
+        genero:
+          type:
+            - string
+            - "null"
+          description: Género del usuario
+          enum:
+            - MASCULINO
+            - FEMENINO
+            - OTRO
+            - PREFIERO_NO_DECIR
+        birthday:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Fecha de nacimiento (formato yyyy-MM-dd)
+          example: 2000-01-31
+      required:
+        - fullName
+    UpdateProfileResponse:
+      type: object
+      description: Datos del perfil actualizado del usuario
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único del usuario
+          example: 123e4567-e89b-12d3-a456-426614174000
+        email:
+          type: string
+          description: Correo electrónico del usuario
+          example: usuario@uce.edu.ec
+        fullName:
+          type: string
+          description: Nombre completo del usuario
+          example: Juan Pérez
+        institution:
+          type:
+            - string
+            - "null"
+          description: Institución a la que pertenece el usuario
+          example: Universidad Central del Ecuador
+    ChangePasswordRequest:
+      type: object
+      description: Datos para cambiar la contraseña del usuario autenticado
+      properties:
+        currentPassword:
+          type: string
+          description: Contraseña actual del usuario
+          example: MiPassword123
+          minLength: 1
+        newPassword:
+          type: string
+          description: Nueva contraseña (entre 8 y 100 caracteres)
+          example: NuevoPassword456
+          maxLength: 100
+          minLength: 8
+      required:
+        - currentPassword
+        - newPassword
+    UpdatePracticeRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+        practiceType:
+          type: string
+          maxLength: 50
+          minLength: 0
+        aiModelId:
+          type: string
+          format: uuid
+        instructions:
+          type: string
+        content:
+          type: object
+          additionalProperties: {}
+        orderIndex:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+    PracticeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        practiceType:
+          type: string
+        aiModelId:
+          type: string
+          format: uuid
+        instructions:
+          type: string
+        content:
+          type: object
+          additionalProperties: {}
+        orderIndex:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateLessonRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        orderIndex:
+          type: integer
+          format: int32
+        code:
+          type: string
+        accessCode:
+          type: string
+        requireAccessCode:
+          type: boolean
+        pinCode:
+          type: string
+        restrictedToSpecificStudents:
+          type: boolean
+        allowedStudentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        closingDate:
+          type: string
+          format: date-time
+        maxAttempts:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+    LessonResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        content:
+          type: string
+        orderIndex:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateEvaluationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+        accessCode:
+          type: string
+          maxLength: 100
+          minLength: 0
+        requireAccessCode:
+          type: boolean
+        questions:
+          type: object
+          additionalProperties: {}
+        passingScore:
+          type: number
+        lockLabels:
+          type: boolean
+        restrictedToSpecificStudents:
+          type: boolean
+        allowedStudentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+        maxAttempts:
+          type: integer
+          format: int32
+          minimum: 1
+        active:
+          type: boolean
+        pin:
+          type: string
+        closing_date:
+          type: string
+          format: date-time
+      required:
+        - closing_date
+        - pin
+    EvaluationResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        questions:
+          type: object
+          additionalProperties: {}
+        passingScore:
+          type: number
+        lockLabels:
+          type: boolean
+        createdByUserId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UpdateAttemptRequest:
+      type: object
+      properties:
+        score:
+          type: number
+        correctCount:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        answers:
+          type: object
+          additionalProperties: {}
+    EvaluationAttemptResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        evaluationId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        answers:
+          type: object
+          additionalProperties: {}
+        score:
+          type: number
+        correctCount:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    UpdateCourseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        accessCode:
+          type: string
+        requireAccessCode:
+          type: boolean
+        active:
+          type: boolean
+        paralelo:
+          type: string
+    CreateCourseResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        isActive:
+          type: boolean
+        paralelo:
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/UserSummaryResponse"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UserSummaryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+    UpdateCourseModuleRequest:
+      type: object
+      description: Datos para actualizar un módulo de curso
+      properties:
+        title:
+          type:
+            - string
+            - "null"
+          description: Nuevo título del módulo
+          example: Programación orientada a objetos
+        description:
+          type:
+            - string
+            - "null"
+          description: Nueva descripción del módulo
+          example: "Clases, herencia y polimorfismo"
+        orderIndex:
+          type:
+            - integer
+            - "null"
+          format: int32
+          description: Nueva posición dentro del curso
+          example: 2
+        active:
+          type:
+            - boolean
+            - "null"
+          description: Indica si el módulo está activo
+          example: true
+    CourseModuleResponse:
+      type: object
+      description: Información de un módulo de curso
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: ID del módulo
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        courseId:
+          type: string
+          format: uuid
+          description: ID del curso al que pertenece
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        title:
+          type: string
+          description: Título del módulo
+          example: Introducción a Java
+        description:
+          type: string
+          description: Descripción del módulo
+          example: Conceptos básicos del lenguaje
+        orderIndex:
+          type: integer
+          format: int32
+          description: Posición del módulo dentro del curso
+          example: 1
+        active:
+          type: boolean
+          description: Indica si el módulo está activo
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          description: Fecha de creación
+          example: 2026-10-18T14:27:34-05:00
+        updatedAt:
+          type: string
+          format: date-time
+          description: Fecha de última actualización
+          example: 2026-10-18T14:27:34-05:00
+    VerifyOtpRequest:
+      type: object
+      description: Datos para verificar una cuenta mediante código OTP
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico de la cuenta a verificar
+          example: usuario@uce.edu.ec
+          minLength: 1
+        code:
+          type: string
+          description: Código OTP de 6 dígitos recibido por correo
+          example: "123456"
+          maxLength: 6
+          minLength: 6
+      required:
+        - code
+        - email
+    ResendOtpRequest:
+      type: object
+      description: Datos para solicitar el reenvío de un código OTP
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico al que se reenviará el código OTP
+          example: usuario@uce.edu.ec
+          minLength: 1
+      required:
+        - email
+    CreatePracticeRequest:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+        practiceType:
+          type: string
+          maxLength: 50
+          minLength: 0
+        aiModelId:
+          type: string
+          format: uuid
+        instructions:
+          type: string
+        content:
+          type: object
+          additionalProperties: {}
+        orderIndex:
+          type: integer
+          format: int32
+      required:
+        - lessonId
+        - title
+    GrantPracticeAccessRequest:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+      required:
+        - studentId
+    PracticeAccessResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        practiceId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        enabledByUserId:
+          type: string
+          format: uuid
+        enabledAt:
+          type: string
+          format: date-time
+        disabledAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+        expired:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CreateLessonRequest:
+      type: object
+      properties:
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+        content:
+          type: string
+        orderIndex:
+          type: integer
+          format: int32
+        code:
+          type: string
+        accessCode:
+          type: string
+        requireAccessCode:
+          type: boolean
+        pinCode:
+          type: string
+        restrictedToSpecificStudents:
+          type: boolean
+        allowedStudentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        closingDate:
+          type: string
+          format: date-time
+        maxAttempts:
+          type: integer
+          format: int32
+      required:
+        - moduleId
+        - title
+    SubmitLessonAttemptRequest:
+      type: object
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        progressData:
+          type: object
+          additionalProperties: {}
+      required:
+        - lessonId
+    LessonAttemptResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lessonId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        progressData:
+          type: object
+          additionalProperties: {}
+        completed:
+          type: boolean
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+    AccessLessonRequest:
+      type: object
+      properties:
+        lessonCode:
+          type: string
+          minLength: 1
+        accessCode:
+          type: string
+      required:
+        - lessonCode
+    LessonStudentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        content:
+          type: string
+        orderIndex:
+          type: integer
+          format: int32
+        code:
+          type: string
+        requireAccessCode:
+          type: boolean
+        closingDate:
+          type: string
+          format: date-time
+        maxAttempts:
+          type: integer
+          format: int32
+        isClosed:
+          type: boolean
+    CreateEvaluationRequest:
+      type: object
+      properties:
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+        code:
+          type: string
+          maxLength: 50
+          minLength: 0
+        accessCode:
+          type: string
+          maxLength: 100
+          minLength: 0
+        requireAccessCode:
+          type: boolean
+        questions:
+          type: object
+          additionalProperties: {}
+        passingScore:
+          type: number
+        lockLabels:
+          type: boolean
+        restrictedToSpecificStudents:
+          type: boolean
+        allowedStudentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+        maxAttempts:
+          type: integer
+          format: int32
+          minimum: 1
+        pin:
+          type: string
+        closing_date:
+          type: string
+          format: date-time
+      required:
+        - closing_date
+        - moduleId
+        - pin
+        - title
+    SubmitAttemptRequest:
+      type: object
+      properties:
+        evaluationId:
+          type: string
+          format: uuid
+        answers:
+          type: object
+          additionalProperties: {}
+    AccessEvaluationRequest:
+      type: object
+      properties:
+        evaluationCode:
+          type: string
+          maxLength: 50
+          minLength: 0
+        accessCode:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+        - evaluationCode
+    Evaluation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        code:
+          type: string
+        accessCode:
+          type: string
+        requireAccessCode:
+          type: boolean
+        pinCode:
+          type: string
+        questions:
+          type: object
+          additionalProperties: {}
+        passingScore:
+          type: number
+        lockLabels:
+          type: boolean
+        createdByUserId:
+          type: string
+          format: uuid
+        restrictedToSpecificStudents:
+          type: boolean
+        allowedStudentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        durationMinutes:
+          type: integer
+          format: int32
+        closingDate:
+          type: string
+          format: date-time
+        maxAttempts:
+          type: integer
+          format: int32
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closed:
+          type: boolean
+    ModuleAccessResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        enabledByUserId:
+          type: string
+          format: uuid
+        enabledAt:
+          type: string
+          format: date-time
+        disabledAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+    GrantCourseModuleAccessRequest:
+      type: object
+      properties:
+        moduleId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        studentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        enabled:
+          type: boolean
+        expiresAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+      required:
+        - courseId
+        - enabled
+        - moduleId
+    EnrollCourseRequest:
+      type: object
+      properties:
+        courseCode:
+          type: string
+          maxLength: 50
+          minLength: 0
+        accessCode:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+        - courseCode
+    CourseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+        createdById:
+          type: string
+          format: uuid
+        code:
+          type: string
+        accessCode:
+          type: string
+        requireAccessCode:
+          type: boolean
+        isActive:
+          type: boolean
+        paralelo:
+          type: string
+          maxLength: 50
+          minLength: 0
+      required:
+        - paralelo
+        - title
+    CourseModuleRequest:
+      type: object
+      description: Datos para crear un módulo de curso
+      properties:
+        courseId:
+          type: string
+          format: uuid
+          description: ID del curso al que pertenece el módulo
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        title:
+          type: string
+          description: Título del módulo
+          example: Introducción a Java
+          minLength: 1
+        description:
+          type:
+            - string
+            - "null"
+          description: Descripción del módulo
+          example: Conceptos básicos del lenguaje
+        orderIndex:
+          type:
+            - integer
+            - "null"
+          format: int32
+          description: Posición del módulo dentro del curso
+          example: 1
+      required:
+        - courseId
+        - title
+    RegisterUserRequest:
+      type: object
+      description: Datos para registrar un nuevo usuario
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico del usuario (máx. 255 caracteres)
+          example: usuario@uce.edu.ec
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          description: Contraseña (entre 8 y 100 caracteres)
+          example: MiPassword123
+          maxLength: 100
+          minLength: 8
+        fullName:
+          type: string
+          description: Nombre completo del usuario (máx. 150 caracteres)
+          example: Juan Pérez
+          maxLength: 150
+          minLength: 0
+        birthDate:
+          type: string
+          format: date
+          description: Fecha de nacimiento (formato yyyy-MM-dd)
+          example: 2000-01-31
+        genero:
+          type: string
+          description: Género del usuario
+          enum:
+            - MASCULINO
+            - FEMENINO
+            - OTRO
+            - PREFIERO_NO_DECIR
+        institution:
+          type:
+            - string
+            - "null"
+          description: Institución a la que pertenece el usuario (máx. 200 caracteres)
+          example: Universidad Central del Ecuador
+          maxLength: 200
+          minLength: 0
+      required:
+        - birthDate
+        - email
+        - fullName
+        - genero
+        - password
+    RegisterUserResponse:
+      type: object
+      description: Datos públicos de un usuario (nunca incluye la contraseña)
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador único del usuario
+          example: 123e4567-e89b-12d3-a456-426614174000
+        email:
+          type: string
+          description: Correo electrónico del usuario
+          example: usuario@uce.edu.ec
+        fullName:
+          type: string
+          description: Nombre completo del usuario
+          example: Juan Pérez
+        role:
+          type: string
+          description: Rol del usuario
+          enum:
+            - ADMIN
+            - PROFESSOR
+            - STUDENT
+        institution:
+          type:
+            - string
+            - "null"
+          description: Institución a la que pertenece el usuario
+          example: Universidad Central del Ecuador
+        genero:
+          type: string
+          description: Género del usuario
+          enum:
+            - MASCULINO
+            - FEMENINO
+            - OTRO
+            - PREFIERO_NO_DECIR
+        active:
+          type: boolean
+          description: Indica si la cuenta está activa
+          example: true
+        emailVerified:
+          type: boolean
+          description: Indica si el correo electrónico fue verificado (OTP)
+          example: false
+        lastLogin:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Fecha y hora del último inicio de sesión
+        createdAt:
+          type: string
+          format: date-time
+          description: Fecha y hora de creación de la cuenta
+        updatedAt:
+          type: string
+          format: date-time
+          description: Fecha y hora de la última actualización
+    LoginRequest:
+      type: object
+      description: Credenciales para iniciar sesión
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico del usuario
+          example: usuario@uce.edu.ec
+          minLength: 1
+        password:
+          type: string
+          description: Contraseña del usuario
+          example: MiPassword123
+          minLength: 1
+      required:
+        - email
+        - password
+    LoginResponse:
+      type: object
+      description: Respuesta de autenticación exitosa con el token JWT y datos básicos
+        del usuario
+      properties:
+        token:
+          type: string
+          description: Token JWT para usar en el header Authorization
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        tokenType:
+          type: string
+          description: Tipo de token
+          example: Bearer
+        id:
+          type: string
+          format: uuid
+          description: Identificador único del usuario
+          example: 123e4567-e89b-12d3-a456-426614174000
+        email:
+          type: string
+          description: Correo electrónico del usuario
+          example: usuario@uce.edu.ec
+        fullName:
+          type: string
+          description: Nombre completo del usuario
+          example: Juan Pérez
+        role:
+          type: string
+          description: Rol del usuario
+          enum:
+            - ADMIN
+            - PROFESSOR
+            - STUDENT
+    EvaluationStudentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        moduleId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        questions:
+          type: object
+          additionalProperties: {}
+        passingScore:
+          type: number
+        lockLabels:
+          type: boolean
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    EvaluationAttemptDetailResponse:
+      type: object
+      properties:
+        attemptId:
+          type: string
+          format: uuid
+        evaluationId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        totalScore:
+          type: number
+        correctCount:
+          type: integer
+          format: int32
+        totalQuestions:
+          type: integer
+          format: int32
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        feedback:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionFeedbackResponse"
+    QuestionFeedbackResponse:
+      type: object
+      properties:
+        questionId:
+          type: string
+        questionText:
+          type: string
+        studentAnswer: {}
+        correctAnswer: {}
+        isCorrect:
+          type: boolean
+        pointsEarned:
+          type: number
+        maxPoints:
+          type: number
+        justification:
+          type: string
+    StudentEvaluationSummaryResponse:
+      type: object
+      properties:
+        evaluationId:
+          type: string
+          format: uuid
+        studentId:
+          type: string
+          format: uuid
+        totalAttemptsCount:
+          type: integer
+          format: int64
+        maxAttemptsAllowed:
+          type: integer
+          format: int32
+        remainingAttempts:
+          type: integer
+          format: int32
+        highestScore:
+          type: number
+        averageScore:
+          type: number
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        passwordHash:
+          type: string
+        fullName:
+          type: string
+        role:
+          type: string
+          enum:
+            - ADMIN
+            - PROFESSOR
+            - STUDENT
+        institution:
+          type: string
+        birthDate:
+          type: string
+          format: date
+        fotoPerfil:
+          type: string
+        genero:
+          type: string
+          enum:
+            - MASCULINO
+            - FEMENINO
+            - OTRO
+            - PREFIERO_NO_DECIR
+        active:
+          type: boolean
+        emailVerified:
+          type: boolean
+        lastLogin:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Pageable:
+      type: object
+      properties:
+        page:
+          type: integer
+          format: int32
+          minimum: 0
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+        sort:
+          type: array
+          items:
+            type: string
+    StudentModuleStatusResponse:
+      type: object
+      properties:
+        studentId:
+          type: string
+          format: uuid
+        studentName:
+          type: string
+        studentEmail:
+          type: string
+        moduleId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        isExpired:
+          type: boolean
+        isActive:
+          type: boolean
+        enabledAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        notes:
+          type: string
+  securitySchemes:
+    bearerAuth:
+      type: http
+      description: Ingresa el token JWT obtenido en el login. Swagger añadirá automáticamente
+        el prefijo 'Bearer '.
+      in: header
+      scheme: bearer
+      bearerFormat: JWT

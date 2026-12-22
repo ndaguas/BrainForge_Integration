@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 15s # Cada 15 segundos consultará el estado de tu backend
+
+scrape_configs:
+  - job_name: 'brainforge-spring-boot'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      # Apuntamos al nombre del contenedor de Spring Boot y a su puerto interno (8080)
+      - targets: ['backend:8080']

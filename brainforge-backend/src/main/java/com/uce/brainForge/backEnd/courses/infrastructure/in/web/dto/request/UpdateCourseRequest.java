@@ -1,0 +1,25 @@
+package com.uce.brainForge.backEnd.courses.infrastructure.in.web.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+import java.util.UUID;
+
+public record UpdateCourseRequest(
+        @NotBlank(message = "title is required")
+        @Size(max = 200)
+        String title,
+
+        String description,
+        UUID academicPeriodId,
+        UUID institutionId,
+        UUID departmentId,
+        UUID professorId,
+
+        @NotBlank(message = "paralelo is required")
+        @Size(max = 100)
+        String paralelo,
+
+        Boolean active
+) {
+}
